@@ -1,0 +1,405 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  users       User[]
+  invitations Invitation[]
+
+  @@map("roles")
+}
+
+model User {
+  id                   Int                @id @default(autoincrement())
+  fullName             String
+  username             String             @unique
+  email                String             @unique
+  passwordHash         String
+  isActive             Boolean            @default(true)
+  roleId               Int
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  role                 Role               @relation(fields: [roleId], references: [id])
+
+  employeeProfile      Employee?          @relation("EmployeeUser")
+  managedEmployees     Employee[]         @relation("EmployeeManager")
+
+  auditLogs            AuditLog[]
+  historyEdits         EmploymentHistory[]
+  approvedVacations    Vacation[]         @relation("VacationApprovedBy")
+  reviewedLeaveRequests LeaveRequest[]    @relation("LeaveReviewedBy")
+  attendanceRecords    AttendanceRecord[]
+  notifications        Notification[]
+
+  createdInvitations   Invitation[]       @relation("InvitationCreatedBy")
+  managedInvitations   Invitation[]       @relation("InvitationManager")
+  createdTestLinks     TestLink[]         @relation("TestLinkCreatedBy")
+
+  @@map("users")
+}
+
+model Department {
+  id            Int                 @id @default(autoincrement())
+  name          String              @unique
+  code          String              @unique
+  description   String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  employees     Employee[]
+  invitations   Invitation[]
+
+  historiesFrom EmploymentHistory[] @relation("HistoryFromDepartment")
+  historiesTo   EmploymentHistory[] @relation("HistoryToDepartment")
+
+  @@map("departments")
+}
+
+model Position {
+  id            Int                 @id @default(autoincrement())
+  name          String
+  grade         String?
+  description   String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  employees     Employee[]
+  invitations   Invitation[]
+
+  historiesFrom EmploymentHistory[] @relation("HistoryFromPosition")
+  historiesTo   EmploymentHistory[] @relation("HistoryToPosition")
+
+  @@unique([name, grade])
+  @@map("positions")
+}
+
+model EmployeeStatus {
+  id          Int                 @id @default(autoincrement())
+  name        String              @unique
+  description String?
+  employees   Employee[]
+
+  historyFrom EmploymentHistory[] @relation("HistoryFromStatus")
+  historyTo   EmploymentHistory[] @relation("HistoryToStatus")
+
+  @@map("employee_statuses")
+}
+
+model Schedule {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  weeklyHours Int
+  description String?
+  employees   Employee[]
+
+  @@map("schedules")
+}
+
+model Employee {
+  id                    Int                @id @default(autoincrement())
+  userId                Int?               @unique
+  managerUserId         Int?
+
+  personnelNumber       String             @unique
+  iin                   String?            @unique
+  lastName              String
+  firstName             String
+  middleName            String?
+  gender                String
+  birthDate             DateTime
+  phone                 String?
+  email                 String?
+  address               String?
+  education             String?
+  workExperienceY       Int                @default(0)
+  hireDate              DateTime
+  dismissalDate         DateTime?
+  employmentType        String
+  photoUrl              String?
+  referenceFaceSignature String?
+  note                  String?
+
+  departmentId          Int
+  positionId            Int
+  statusId              Int
+  scheduleId            Int?
+
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  deletedAt             DateTime?
+
+  userAccount           User?              @relation("EmployeeUser", fields: [userId], references: [id])
+  manager               User?              @relation("EmployeeManager", fields: [managerUserId], references: [id])
+
+  department            Department         @relation(fields: [departmentId], references: [id])
+  position              Position           @relation(fields: [positionId], references: [id])
+  status                EmployeeStatus     @relation(fields: [statusId], references: [id])
+  schedule              Schedule?          @relation(fields: [scheduleId], references: [id])
+
+  histories             EmploymentHistory[]
+  vacations             Vacation[]
+  leaveRequests         LeaveRequest[]
+  attendanceRecords     AttendanceRecord[]
+
+  @@index([lastName, firstName])
+  @@index([departmentId])
+  @@index([positionId])
+  @@index([statusId])
+  @@index([managerUserId])
+  @@map("employees")
+}
+
+model EmploymentHistory {
+  id               Int             @id @default(autoincrement())
+  employeeId       Int
+  changedByUserId  Int
+  changeType       String
+  fromDepartmentId Int?
+  toDepartmentId   Int?
+  fromPositionId   Int?
+  toPositionId     Int?
+  fromStatusId     Int?
+  toStatusId       Int?
+  effectiveDate    DateTime
+  comment          String?
+  createdAt        DateTime        @default(now())
+
+  employee         Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  changedBy        User            @relation(fields: [changedByUserId], references: [id])
+  fromDepartment   Department?     @relation("HistoryFromDepartment", fields: [fromDepartmentId], references: [id])
+  toDepartment     Department?     @relation("HistoryToDepartment", fields: [toDepartmentId], references: [id])
+  fromPosition     Position?       @relation("HistoryFromPosition", fields: [fromPositionId], references: [id])
+  toPosition       Position?       @relation("HistoryToPosition", fields: [toPositionId], references: [id])
+  fromStatus       EmployeeStatus? @relation("HistoryFromStatus", fields: [fromStatusId], references: [id])
+  toStatus         EmployeeStatus? @relation("HistoryToStatus", fields: [toStatusId], references: [id])
+
+  @@index([employeeId])
+  @@index([effectiveDate])
+  @@map("employment_history")
+}
+
+model AbsenceType {
+  id            Int            @id @default(autoincrement())
+  name          String         @unique
+  code          String         @unique
+  description   String?
+  vacations     Vacation[]
+  leaveRequests LeaveRequest[]
+
+  @@map("absence_types")
+}
+
+model Vacation {
+  id               Int         @id @default(autoincrement())
+  employeeId       Int
+  absenceTypeId    Int
+  startDate        DateTime
+  endDate          DateTime
+  reason           String?
+  approvedByUserId Int?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  employee         Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  absenceType      AbsenceType @relation(fields: [absenceTypeId], references: [id])
+  approvedBy       User?       @relation("VacationApprovedBy", fields: [approvedByUserId], references: [id])
+
+  @@index([employeeId])
+  @@index([startDate, endDate])
+  @@map("vacations")
+}
+
+model LeaveRequest {
+  id               Int         @id @default(autoincrement())
+  employeeId       Int
+  absenceTypeId    Int
+  startDate        DateTime
+  endDate          DateTime
+  reason           String?
+  status           String      @default("PENDING")
+  requestedAt      DateTime    @default(now())
+  reviewedAt       DateTime?
+  reviewedByUserId Int?
+  reviewComment    String?
+
+  employee         Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  absenceType      AbsenceType @relation(fields: [absenceTypeId], references: [id])
+  reviewedBy       User?       @relation("LeaveReviewedBy", fields: [reviewedByUserId], references: [id])
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([startDate, endDate])
+  @@map("leave_requests")
+}
+
+model AttendanceRecord {
+  id                  Int       @id @default(autoincrement())
+  employeeId          Int
+  userId              Int
+  checkInAt           DateTime
+  checkOutAt          DateTime?
+  checkInPhotoUrl     String?
+  checkOutPhotoUrl    String?
+  checkInFaceSignature String?
+  verificationScore   Float?
+  verificationPassed  Boolean   @default(false)
+  verificationMethod  String?
+  location            String?
+  status              String    @default("IN_PROGRESS")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  employee            Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  user                User      @relation(fields: [userId], references: [id])
+
+  @@index([employeeId, checkInAt])
+  @@index([status])
+  @@map("attendance_records")
+}
+
+model Invitation {
+  id               Int        @id @default(autoincrement())
+  token            String     @unique
+  email            String
+  fullName         String
+  roleId           Int
+  departmentId     Int?
+  positionId       Int?
+  managerUserId    Int?
+  expiresAt        DateTime
+  isUsed           Boolean    @default(false)
+  usedAt           DateTime?
+  createdByUserId  Int
+  createdAt        DateTime   @default(now())
+
+  role             Role       @relation(fields: [roleId], references: [id])
+  department       Department? @relation(fields: [departmentId], references: [id])
+  position         Position?   @relation(fields: [positionId], references: [id])
+  manager          User?       @relation("InvitationManager", fields: [managerUserId], references: [id])
+  createdBy        User        @relation("InvitationCreatedBy", fields: [createdByUserId], references: [id])
+
+  @@index([email])
+  @@index([expiresAt])
+  @@map("invitations")
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model ReportMeta {
+  id          Int      @id @default(autoincrement())
+  name        String
+  format      String
+  generatedAt DateTime @default(now())
+  generatedBy Int?
+  filtersJson String?
+
+  @@map("reports_meta")
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  userId     Int?
+  action     String
+  entity     String
+  entityId   String?
+  details    String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  user       User?    @relation(fields: [userId], references: [id])
+
+  @@index([entity])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model TestCategory {
+  id             Int            @id @default(autoincrement())
+  code           String         @unique
+  name           String
+  description    String?
+  positionTitle  String?
+  questions      TestQuestion[]
+  results        TestResult[]
+
+  @@map("test_categories")
+}
+
+model TestQuestion {
+  id            Int          @id @default(autoincrement())
+  categoryId    Int
+  questionText  String
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  correctOption String
+  explanation   String?
+  sortOrder     Int          @default(0)
+  isActive      Boolean      @default(true)
+
+  category      TestCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([categoryId, isActive])
+  @@map("test_questions")
+}
+
+model TestLink {
+  id              Int          @id @default(autoincrement())
+  token           String       @unique
+  title           String
+  expiresAt       DateTime?
+  isActive        Boolean      @default(true)
+  createdByUserId Int?
+  createdAt       DateTime     @default(now())
+
+  createdBy       User?        @relation("TestLinkCreatedBy", fields: [createdByUserId], references: [id])
+  results         TestResult[]
+
+  @@index([token])
+  @@index([isActive])
+  @@map("test_links")
+}
+
+model TestResult {
+  id             Int          @id @default(autoincrement())
+  testLinkId     Int?
+  categoryId     Int
+  fullName       String
+  email          String
+  desiredPosition String
+  score          Int
+  totalQuestions Int
+  percentage     Float
+  passed         Boolean      @default(false)
+  answersJson    String
+  startedAt      DateTime     @default(now())
+  finishedAt     DateTime     @default(now())
+  ipAddress      String?
+
+  testLink       TestLink?     @relation(fields: [testLinkId], references: [id], onDelete: SetNull)
+  category       TestCategory  @relation(fields: [categoryId], references: [id])
+
+  @@index([categoryId])
+  @@index([finishedAt])
+  @@map("test_results")
+}

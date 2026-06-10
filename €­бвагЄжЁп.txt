@@ -1,0 +1,32 @@
+ИНСТРУКЦИЯ 
+
+1. Установи Node.js LTS:
+   https://nodejs.org/
+
+2. Установи Python 3:
+   https://www.python.org/downloads/
+   Во время установки Python обязательно поставь галочку "Add Python to PATH".
+
+3. Распакуй архив проекта.
+
+4. Открой папку проекта и запусти файл:
+   START_WINDOWS.bat
+
+5. Дождись, пока откроются два окна терминала:
+   - HR Pro Ledger Backend
+   - HR Pro Ledger Frontend
+
+6. Открой сайт:
+   http://localhost:5173
+
+Логины:
+  admin    / Password123!
+  director / Password123!
+
+Сотрудников сначала нет. Их нужно добавить самому через раздел "Сотрудники".
+
+Чтобы остановить проект, закрой два окна терминала backend и frontend.
+
+Если нужно полностью очистить базу и снова оставить только admin/director:
+  cd backend
+  npm run db:init

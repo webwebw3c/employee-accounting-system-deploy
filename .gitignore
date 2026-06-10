@@ -1,0 +1,10 @@
+﻿node_modules/
+dist/
+.env
+*.db
+*.sqlite
+*.tsbuildinfo
+backend/dist/
+frontend/dist/
+backend/node_modules/
+frontend/node_modules/
