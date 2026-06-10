@@ -1,98 +1,163 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import testSeedData from './testSeedData.json';
 
 const prisma = new PrismaClient();
 
 async function main() {
-  await prisma.notification.deleteMany();
-  await prisma.invitation.deleteMany();
-  await prisma.attendanceRecord.deleteMany();
-  await prisma.leaveRequest.deleteMany();
-  await prisma.auditLog.deleteMany();
-  await prisma.vacation.deleteMany();
-  await prisma.employmentHistory.deleteMany();
-  await prisma.employee.deleteMany();
-  await prisma.user.deleteMany();
-  await prisma.role.deleteMany();
-  await prisma.position.deleteMany();
-  await prisma.department.deleteMany();
-  await prisma.employeeStatus.deleteMany();
-  await prisma.absenceType.deleteMany();
-  await prisma.schedule.deleteMany();
-
-  const [adminRole, directorRole] = await Promise.all([
-    prisma.role.create({ data: { name: 'ADMIN', description: 'Полный доступ к системе' } }),
-    prisma.role.create({ data: { name: 'DIRECTOR', description: 'Контроль сотрудников, отчетов и заявок' } }),
-    prisma.role.create({ data: { name: 'EMPLOYEE', description: 'Личный кабинет сотрудника' } })
-  ]);
+  const roles = await Promise.all(
+    [
+      ['ADMIN', 'Полный доступ к системе'],
+      ['DIRECTOR', 'Контроль сотрудников, отчетов и заявок'],
+      ['EMPLOYEE', 'Личный кабинет сотрудника']
+    ].map(([name, description]) =>
+      prisma.role.upsert({
+        where: { name },
+        update: { description },
+        create: { name, description }
+      })
+    )
+  );
+  const roleByName = new Map(roles.map((role) => [role.name, role]));
 
   const passwordHash = await bcrypt.hash('Password123!', 10);
-
-  const admin = await prisma.user.create({
-    data: {
+  const admin = await prisma.user.upsert({
+    where: { username: 'admin' },
+    update: {},
+    create: {
       fullName: 'Системный Администратор',
       username: 'admin',
       email: 'admin@hr.local',
       passwordHash,
-      roleId: adminRole.id
+      roleId: roleByName.get('ADMIN')!.id
     }
   });
-
-  await prisma.user.create({
-    data: {
+  await prisma.user.upsert({
+    where: { username: 'director' },
+    update: {},
+    create: {
       fullName: 'Директор организации',
       username: 'director',
       email: 'director@hr.local',
       passwordHash,
-      roleId: directorRole.id
+      roleId: roleByName.get('DIRECTOR')!.id
     }
   });
 
-  await Promise.all([
-    prisma.department.create({ data: { name: 'IT-отдел', code: 'IT', description: 'Разработка и сопровождение систем' } }),
-    prisma.department.create({ data: { name: 'Отдел кадров', code: 'HR', description: 'Кадровый документооборот и учет' } }),
-    prisma.department.create({ data: { name: 'Финансовый отдел', code: 'FIN', description: 'Бюджет и расчет заработной платы' } }),
-    prisma.department.create({ data: { name: 'Отдел продаж', code: 'SAL', description: 'Продажи и сопровождение клиентов' } })
-  ]);
+  await Promise.all(
+    [
+      ['IT-отдел', 'IT', 'Разработка и сопровождение систем'],
+      ['Отдел кадров', 'HR', 'Кадровый документооборот и учет'],
+      ['Финансовый отдел', 'FIN', 'Бюджет и расчет заработной платы'],
+      ['Отдел продаж', 'SAL', 'Продажи и сопровождение клиентов']
+    ].map(([name, code, description]) =>
+      prisma.department.upsert({
+        where: { code },
+        update: { name, description },
+        create: { name, code, description }
+      })
+    )
+  );
 
-  await Promise.all([
-    prisma.position.create({ data: { name: 'Backend Developer', grade: 'Middle', description: 'Разработка серверных сервисов' } }),
-    prisma.position.create({ data: { name: 'HR Manager', grade: 'Senior', description: 'Управление кадровыми процессами' } }),
-    prisma.position.create({ data: { name: 'Accountant', grade: 'Middle', description: 'Финансовый учет и отчетность' } }),
-    prisma.position.create({ data: { name: 'Sales Manager', grade: 'Middle', description: 'Работа с клиентами и план продаж' } }),
-    prisma.position.create({ data: { name: 'Team Lead', grade: 'Senior', description: 'Руководство командой разработки' } })
-  ]);
+  await Promise.all(
+    [
+      ['Backend Developer', 'Middle', 'Разработка серверных сервисов'],
+      ['HR Manager', 'Senior', 'Управление кадровыми процессами'],
+      ['Accountant', 'Middle', 'Финансовый учет и отчетность'],
+      ['Sales Manager', 'Middle', 'Работа с клиентами и план продаж'],
+      ['Team Lead', 'Senior', 'Руководство командой разработки']
+    ].map(([name, grade, description]) =>
+      prisma.position.upsert({
+        where: { name_grade: { name, grade } },
+        update: { description },
+        create: { name, grade, description }
+      })
+    )
+  );
 
-  await Promise.all([
-    prisma.employeeStatus.create({ data: { name: 'Работает', description: 'Сотрудник активен' } }),
-    prisma.employeeStatus.create({ data: { name: 'В отпуске', description: 'Сотрудник временно отсутствует' } }),
-    prisma.employeeStatus.create({ data: { name: 'Уволен', description: 'Сотрудник завершил работу в компании' } }),
-    prisma.employeeStatus.create({ data: { name: 'На больничном', description: 'Временная нетрудоспособность' } })
-  ]);
+  await Promise.all(
+    [
+      ['Работает', 'Сотрудник активен'],
+      ['В отпуске', 'Сотрудник временно отсутствует'],
+      ['Уволен', 'Сотрудник завершил работу в компании'],
+      ['На больничном', 'Временная нетрудоспособность']
+    ].map(([name, description]) =>
+      prisma.employeeStatus.upsert({
+        where: { name },
+        update: { description },
+        create: { name, description }
+      })
+    )
+  );
 
-  await Promise.all([
-    prisma.schedule.create({ data: { name: '5/2 офис', weeklyHours: 40, description: 'Пн-Пт 09:00-18:00' } }),
-    prisma.schedule.create({ data: { name: 'Гибридный график', weeklyHours: 40, description: '3 дня офис / 2 дня удаленно' } })
-  ]);
+  await Promise.all(
+    [
+      ['5/2 офис', 40, 'Пн-Пт 09:00-18:00'],
+      ['Гибридный график', 40, '3 дня офис / 2 дня удаленно']
+    ].map(([name, weeklyHours, description]) =>
+      prisma.schedule.upsert({
+        where: { name: String(name) },
+        update: { weeklyHours: Number(weeklyHours), description: String(description) },
+        create: { name: String(name), weeklyHours: Number(weeklyHours), description: String(description) }
+      })
+    )
+  );
 
-  await Promise.all([
-    prisma.absenceType.create({ data: { name: 'Ежегодный отпуск', code: 'VAC', description: 'Плановый оплачиваемый отпуск' } }),
-    prisma.absenceType.create({ data: { name: 'Больничный', code: 'SICK', description: 'Отсутствие по болезни' } }),
-    prisma.absenceType.create({ data: { name: 'Командировка', code: 'TRIP', description: 'Служебная поездка' } })
-  ]);
+  await Promise.all(
+    [
+      ['Ежегодный отпуск', 'VAC', 'Плановый оплачиваемый отпуск'],
+      ['Больничный', 'SICK', 'Отсутствие по болезни'],
+      ['Командировка', 'TRIP', 'Служебная поездка']
+    ].map(([name, code, description]) =>
+      prisma.absenceType.upsert({
+        where: { code },
+        update: { name, description },
+        create: { name, code, description }
+      })
+    )
+  );
 
-  await prisma.auditLog.create({
-    data: {
-      userId: admin.id,
-      action: 'SEED',
-      entity: 'SYSTEM',
-      entityId: 'initial-seed',
-      details: 'База инициализирована без демо-сотрудников',
-      ipAddress: '127.0.0.1'
+  for (const categoryData of testSeedData.categories) {
+    const category = await prisma.testCategory.upsert({
+      where: { code: categoryData.code },
+      update: {
+        name: categoryData.name,
+        description: categoryData.description,
+        positionTitle: categoryData.positionTitle
+      },
+      create: categoryData
+    });
+
+    const existingQuestions = await prisma.testQuestion.count({ where: { categoryId: category.id } });
+    if (existingQuestions === 0) {
+      const questions = testSeedData.questions
+        .filter((question) => question.categoryCode === category.code)
+        .map(({ categoryCode: _categoryCode, isActive, ...question }) => ({
+          ...question,
+          categoryId: category.id,
+          isActive: Boolean(isActive)
+        }));
+      await prisma.testQuestion.createMany({ data: questions });
     }
-  });
+  }
 
-  console.log('Seed completed successfully.');
+  const seedLog = await prisma.auditLog.findFirst({
+    where: { action: 'SEED', entity: 'SYSTEM', entityId: 'initial-seed' }
+  });
+  if (!seedLog) {
+    await prisma.auditLog.create({
+      data: {
+        userId: admin.id,
+        action: 'SEED',
+        entity: 'SYSTEM',
+        entityId: 'initial-seed',
+        details: 'База инициализирована',
+        ipAddress: '127.0.0.1'
+      }
+    });
+  }
+
+  console.log('Seed completed without deleting existing data.');
 }
 
 main()
