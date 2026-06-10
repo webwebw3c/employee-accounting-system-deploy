@@ -3,7 +3,7 @@ services:
     name: employee-accounting-system
     runtime: node
     plan: free
-    buildCommand: npm ci --prefix backend && npm ci --prefix frontend && npm run prisma:generate --prefix backend && npm run build --prefix frontend && npm run build --prefix backend
+    buildCommand: npm ci --include=dev --prefix backend && npm ci --include=dev --prefix frontend && npm run prisma:generate --prefix backend && npm run build --prefix frontend && npm run build --prefix backend
     startCommand: npm run start:render --prefix backend
     healthCheckPath: /api/health
     envVars:
