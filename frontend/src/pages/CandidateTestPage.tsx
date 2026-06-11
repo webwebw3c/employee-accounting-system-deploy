@@ -11,7 +11,6 @@ import {
   FormLabel,
   Grid2 as Grid,
   LinearProgress,
-  MenuItem,
   Paper,
   Radio,
   RadioGroup,
@@ -163,24 +162,31 @@ export function CandidateTestPage() {
                   <TextField fullWidth label="Email" value={email} onChange={(event) => setEmail(event.target.value)} />
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
-                  <TextField
-                    select
-                    fullWidth
-                    label="Направление"
-                    value={categoryId}
-                    onChange={(event) => {
-                      const nextId = Number(event.target.value);
-                      setCategoryId(nextId);
-                      const nextCategory = categories.find((category) => category.id === nextId);
-                      setDesiredPosition(nextCategory?.positionTitle ?? '');
-                    }}
-                  >
-                    {categories.map((category) => (
-                      <MenuItem key={category.id} value={category.id}>
-                        {category.name} ({category.questionCount ?? 30} вопросов)
-                      </MenuItem>
-                    ))}
-                  </TextField>
+                  <FormControl fullWidth>
+                    <FormLabel>Направление</FormLabel>
+                    {categories.length ? (
+                      <RadioGroup
+                        value={String(categoryId)}
+                        onChange={(event) => {
+                          const nextId = Number(event.target.value);
+                          setCategoryId(nextId);
+                          const nextCategory = categories.find((category) => category.id === nextId);
+                          setDesiredPosition(nextCategory?.positionTitle ?? '');
+                        }}
+                      >
+                        {categories.map((category) => (
+                          <FormControlLabel
+                            key={category.id}
+                            value={String(category.id)}
+                            control={<Radio />}
+                            label={`${category.name} (${category.questionCount ?? 30} вопросов)`}
+                          />
+                        ))}
+                      </RadioGroup>
+                    ) : (
+                      <Alert severity="warning">Направления тестирования пока недоступны.</Alert>
+                    )}
+                  </FormControl>
                 </Grid>
                 <Grid size={{ xs: 12, md: 6 }}>
                   <TextField fullWidth label="Желаемая должность" value={desiredPosition} onChange={(event) => setDesiredPosition(event.target.value)} />
