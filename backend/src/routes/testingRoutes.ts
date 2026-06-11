@@ -8,6 +8,7 @@ import { authorize } from '../middleware/authorize';
 import { validate } from '../middleware/validate';
 import { writeAuditLog } from '../services/auditService';
 import { getClientIp } from '../utils/network';
+import { getPublicAppUrl } from '../utils/publicUrl';
 
 const router = Router();
 
@@ -33,9 +34,8 @@ const submitSchema = z.object({
   })
 });
 
-function buildPublicUrl(req: { headers: Record<string, unknown> }, token: string) {
-  const origin = typeof req.headers.origin === 'string' ? req.headers.origin : 'http://localhost:5173';
-  return `${origin}/test/${token}`;
+function buildPublicUrl(req: Parameters<typeof getPublicAppUrl>[0], token: string) {
+  return `${getPublicAppUrl(req)}/test/${token}`;
 }
 
 async function getActiveLink(token: string) {

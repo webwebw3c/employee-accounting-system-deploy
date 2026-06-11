@@ -19,3 +19,5 @@ services:
         value: 8h
       - key: CORS_ORIGIN
         value: "*"
+      - key: PUBLIC_APP_URL
+        value: https://employee-accounting-system.onrender.com

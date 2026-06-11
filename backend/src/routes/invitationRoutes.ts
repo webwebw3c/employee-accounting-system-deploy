@@ -8,6 +8,7 @@ import { authorize } from '../middleware/authorize';
 import { validate } from '../middleware/validate';
 import { writeAuditLog } from '../services/auditService';
 import { getClientIp } from '../utils/network';
+import { getPublicAppUrl } from '../utils/publicUrl';
 
 const router = Router();
 router.use(authMiddleware, authorize('ADMIN', 'DIRECTOR'));
@@ -84,11 +85,9 @@ router.post(
       ipAddress: getClientIp(req)
     });
 
-    const host = req.headers.origin || 'http://localhost:5173';
-
     res.status(201).json({
       ...invitation,
-      registrationLink: `${host}/register?token=${invitation.token}`
+      registrationLink: `${getPublicAppUrl(req)}/register?token=${invitation.token}`
     });
   })
 );
